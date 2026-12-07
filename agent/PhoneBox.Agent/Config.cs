@@ -66,6 +66,7 @@ public sealed class AgentConfig
     /// <summary>Mistral Vibe sessions on the AI sessions widget (off by default).</summary>
     public VibeConfig Vibe { get; set; } = new();
     /// <summary>Hermes Agent sessions on the AI sessions widget (off by default).</summary>
+    [JsonConverter(typeof(HermesSectionJsonConverter))]
     public HermesConfig Hermes { get; set; } = new();
     /// <summary>Usage stats of the local llama-swap LLM router; off until its address is entered.</summary>
     [JsonConverter(typeof(LlamaSwapSectionJsonConverter))]
@@ -643,9 +644,11 @@ public sealed class VibeConfig
 public sealed class HermesConfig
 {
     /// <summary>Show recent Hermes Agent sessions on the AI sessions widget (off by default).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool Sessions { get; set; }
     /// <summary>Show each Hermes session's title on the phone. The title is the session name Hermes wrote, so it
     /// stays off the phone until you turn it on, like Pi's and Vibe's.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShareSessionTitles { get; set; }
 }
 
@@ -1950,6 +1953,23 @@ internal sealed class BatteriesSectionJsonConverter : JsonConverter<BatteriesCon
     }
 
     public override void Write(Utf8JsonWriter writer, BatteriesConfig value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, value, options);
+}
+
+/// <summary>A hand-edited "hermes" that is not an object (a number, a string, null) reads as the defaults; the rest of the file still loads.</summary>
+internal sealed class HermesSectionJsonConverter : JsonConverter<HermesConfig>
+{
+    public override bool HandleNull => true;
+
+    public override HermesConfig Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.StartObject)
+            return JsonSerializer.Deserialize<HermesConfig>(ref reader, options) ?? new();
+        reader.Skip();
+        return new();
+    }
+
+    public override void Write(Utf8JsonWriter writer, HermesConfig value, JsonSerializerOptions options) =>
         JsonSerializer.Serialize(writer, value, options);
 }
 
