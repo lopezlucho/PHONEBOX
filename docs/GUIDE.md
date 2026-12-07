@@ -840,6 +840,16 @@ messages, system prompts, tool payloads and titles (unless **Show Hermes session
 are never selected or sent. Scheduled, delegated and machine-written chats (cron, kanban, subagent, webhook, push,
 tool and one-shot sources), archived sessions and subagent children are left out.
 
+The Hermes office widget (opt-in: **Settings › General › Hermes office**, off by default) brings Hermes Desktop's
+[office-3d](https://hermesagent.com/marketplace/office-3d) idea to the phone: each Hermes profile reads as an agent that
+is busy while its last session activity is under 90 seconds old, idle while it is under a day old, and offline after
+that, with its token and cost totals, session count, last activity and latest model. Underneath sit the kanban boards in
+`$HERMES_HOME/kanban/boards`: per-column task counts, and task titles only while **Show kanban task titles on the
+phone** is also on. It reads what the plugin reads — the gateway's `gateway_state.json` for liveness and each profile's
+`state.db` for the aggregates — directly, so the plugin itself does not have to be installed, and it keeps the same
+boundary: counts, sums and maxima, board metadata and the task's own id, status, assignee and priority; never messages,
+prompts, replies, attachments or task bodies.
+
 The llama-swap stats widget (opt-in: **Settings › General › llama-swap stats**, off by default) shows the local
 [llama-swap](https://github.com/mostlygeek/llama-swap) router: which models are currently loaded, the requests in
 flight (at most three as rows, more as `+N`, each with how long it has been running), requests and tokens today, the
