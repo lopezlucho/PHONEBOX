@@ -414,6 +414,24 @@ test('a high-risk prompt needs a second tap on Allow, and Always asks twice too'
   await expect(prompt).toBeHidden();
 });
 
+test('turning off confirmHighRiskSecondTap allows high-risk Allow on the first tap', async ({ page }) => {
+  await page.goto('/panel/');
+  await expect(page.locator('.w').first()).toBeVisible();
+  // the setting rides on display; off removes only the second tap (#1379)
+  await page.evaluate(async () => {
+    const { cfg } = await import('/panel/main.js');
+    cfg.display = { ...cfg.display, confirmHighRiskSecondTap: false };
+  });
+  const prompt = page.locator('#approval');
+  await page.evaluate(() => window.PhoneBoxDemo.ask({
+    tool: 'Write a file', detail: 'src/config/quota.json\n\n{ "weeklyCap": 10_000 }',
+    description: 'Rewrite the quota config', project: 'docs-site', highRisk: true }));
+  await expect(prompt).toBeVisible();
+  await expect(page.locator('#apRisk')).toBeVisible(); // banner stays
+  await prompt.locator('#apAllow').click();
+  await expect(prompt).toBeHidden(); // first tap answers
+});
+
 test('a Codex permission prompt shows the Codex mark, project and working directory', async ({ page }) => {
   await page.goto('/panel/');
   await expect(page.locator('.w').first()).toBeVisible();
