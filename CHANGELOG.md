@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Pet widget and AI activity (#1462)**: the Pet reacts to what the AI is doing — reading, searching, editing, running tests, a test result or a failed tool — and puts on its headphones while a Listen widget plays the computer's sound. Claude Code tells it through its own hook (Settings › General › *Pet widget*, not installed by default, apart from the approval hook); the agent reads each call on the computer only to pick a fixed state and sends that state on the session's row. Codex, Antigravity and the other tools are read from their sessions' last tool.
+
 ## 0.10.20 — 2026-12-08
 
 - **Microphone widget (#1408, #1423)**: added a mute-only layout to the Microphone widget.
