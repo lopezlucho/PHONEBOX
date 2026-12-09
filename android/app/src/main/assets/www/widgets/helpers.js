@@ -7,6 +7,8 @@ export const inflight = {};
 // prices or rates for the whole interval.
 const staleAnswers = new WeakSet();
 export const fresh = (data) => !staleAnswers.has(data);
+const staleDaily = new Set();
+export const dailyFresh = (key) => !staleDaily.has(key);
 /** fetch() + JSON with a localStorage cache; returns stale data when offline (fresh() tells it apart). */
 export function cached(key, url, maxAgeMs) {
   const c = store.get('nc:' + key, null);
@@ -25,6 +27,55 @@ export function cached(key, url, maxAgeMs) {
       if (!c) throw e;
       if (c.data && typeof c.data === 'object') staleAnswers.add(c.data);
       return c.data;
+    })
+    .finally(() => { clearTimeout(timer); delete inflight[key]; });
+  return inflight[key];
+}
+
+
+
+/** Fetches a provider history at most once per local calendar day after a successful response. */
+export function cachedDaily(key, url, responseType = 'json', validate = null) {
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const cacheKey = 'nc:' + key;
+  let c = store.get(cacheKey, null);
+  // Validate cached payloads too: an older version may have stored an HTTP 200 error page.
+  if (c?.data && validate) {
+    try { validate(c.data); }
+    catch (_) {
+      try { localStorage.removeItem(cacheKey); } catch (_) { store.set(cacheKey, null); }
+      c = null;
+      staleDaily.delete(key);
+    }
+  }
+  if (c?.day === day && c.data) { staleDaily.delete(key); return Promise.resolve(c.data); }
+  // Older builds persisted failed attempts as { day, data: null }. Remove those legacy entries so the
+  // desktop live preview (which has its own localStorage) can retry after upgrading to this version.
+  if (c?.day === day && !c.data) {
+    try { localStorage.removeItem(cacheKey); } catch (_) { store.set(cacheKey, null); }
+  }
+  if (inflight[key]) return inflight[key];
+  // Do not cache an attempt before it succeeds: transient network/provider failures must be retryable.
+  const ctl = new AbortController();
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => { ctl.abort(); reject(new Error('timeout')); }, 35_000);
+  });
+  const request = safeFetch(url, { signal: ctl.signal })
+    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return responseType === 'text' ? r.text() : r.json(); });
+  inflight[key] = Promise.race([request, deadline])
+    .then((data) => {
+      if (validate) validate(data);
+      store.set(cacheKey, { day, data });
+      staleDaily.delete(key);
+      return data;
+    })
+    .catch((e) => {
+      // Keep any older successful cache untouched, but expose its stale status so the widget retries soon.
+      if (c?.data) { staleDaily.add(key); return c.data; }
+      staleDaily.delete(key);
+      throw e;
     })
     .finally(() => { clearTimeout(timer); delete inflight[key]; });
   return inflight[key];
