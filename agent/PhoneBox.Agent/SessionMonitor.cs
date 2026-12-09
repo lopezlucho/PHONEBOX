@@ -34,6 +34,7 @@ public sealed record AgentSession(string Id, string Tool, string Name, string Pr
 ///  - Gentle Shell (opt-in): recent sessions from the JSONL files under ~/.gentle-shell/agent/sessions (Gentle Shell
 ///    is Pi with its own agent folder, so it is read by the same reader and shown as its own tool)
 ///  - Vibe (opt-in): recent sessions from Mistral Vibe's unified session store ($VIBE_HOME/logs/session/unified/ or ~/.vibe/logs/session/unified/)
+///  - Hermes (opt-in): recent sessions from Hermes Agent's read-only SQLite store ($HERMES_HOME/state.db, %LOCALAPPDATA%\hermes on Windows)
 /// </summary>
 public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigStore? config = null) : BackgroundService
 {
@@ -84,7 +85,8 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
         var pi = config?.Get().Pi.ShareSessionTitles ?? false;
         var gentleShell = config?.Get().GentleShell.ShareSessionTitles ?? false;
         var vibe = config?.Get().Vibe.ShareSessionTitles ?? false;
-        if (claude && opencode && antigravity && pi && gentleShell && vibe) return all;
+        var hermes = config?.Get().Hermes.ShareSessionTitles ?? false;
+        if (claude && opencode && antigravity && pi && gentleShell && vibe && hermes) return all;
         return all.Select(s => s.Tool switch
         {
             "claude" when !claude => s with { Title = null },
@@ -93,6 +95,7 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             "pi" when !pi => s with { Title = null },
             "gentle-shell" when !gentleShell => s with { Title = null },
             "vibe" when !vibe => s with { Title = null },
+            "hermes" when !hermes => s with { Title = null },
             _ => s,
         }).ToList();
     }
@@ -167,6 +170,13 @@ public sealed partial class SessionMonitor(ILogger<SessionMonitor> log, ConfigSt
             else
             {
                 ClearVibeCache();
+            }
+            // Hermes sessions are off until Settings › General › Hermes sessions is enabled. Its SQLite store is read
+            // read-only, only while the switch is on, so turning it off stops the read entirely.
+            if (config?.Get().Hermes.Sessions == true)
+            {
+                try { list.AddRange(ReadHermes(titles: config!.Get().Hermes.ShareSessionTitles)); }
+                catch (Exception ex) { log.LogDebug("hermes sessions: {Msg}", ex.Message); }
             }
             // Claude Code and Cursor inside WSL (Windows only; each off until its "Also watch … in WSL" is on)
             var cfg = config?.Get();
@@ -1294,7 +1304,7 @@ public static class WorkFeed
     // again; the config file itself never leaves this computer). WorkBuddy rows are only sent
     // while sessions are shared, so the switches ride along every "work" frame for the card to read.
     public static object Build(SessionMonitor sessions, GitHubMonitor gh, WorkBuddyConfig? workbuddy = null,
-        bool hookInstalled = false, string? homeDir = null)
+        bool hookInstalled = false, string? homeDir = null, HermesConfig? hermes = null)
     {
         // one published read for both the rows and the progress keyed by them: two Snapshot() calls could answer
         // across a refresh, and a progress entry would then name a row this frame does not carry
@@ -1303,6 +1313,8 @@ public static class WorkFeed
         {
             sessions = rows,
             github = gh.Snapshot(),
+            // null while the office is off: the widget draws nothing instead of an empty "no agents" claim.
+            hermes = hermes is null ? null : HermesOffice.Build(hermes),
             workbuddy = workbuddy is null ? null : new { installed = hookInstalled, approvals = workbuddy.PhoneApprovals, sessions = workbuddy.Sessions,
                 // how far the session row itself draws a chat's steps; the panel reads it from this frame
                 progressDetail = workbuddy.ProgressDetail.ToString().ToLowerInvariant(),
