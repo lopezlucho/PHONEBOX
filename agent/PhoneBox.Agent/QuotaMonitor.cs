@@ -34,6 +34,8 @@ public sealed record QuotaProvider(string Id, string Name, string Plan, IReadOnl
 ///  - Grok: cli-chat-proxy.grok.com with the bearer from ~/.grok/auth.json (GROK_HOME overrides that folder).
 ///    The token is only read and never refreshed; the Grok CLI refreshes it itself.
 ///  - Ollama: ollama.com/api/balance with the API key in OLLAMA_API_KEY, only while a page shows Ollama quotas.
+///  - MiniMax: the Token Plan usage endpoint of the key's own site (MINIMAX_API_KEY, or MINIMAX_CN_API_KEY for the
+///    China site), only while a page shows MiniMax quotas.
 /// </summary>
 public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonitor> log) : BackgroundService
 {
@@ -258,13 +260,14 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
 
     /// <summary>Seeds quota state in unit tests without running background loops.</summary>
     internal void SetStateForTest(QuotaProvider? claude = null, IReadOnlyList<QuotaProvider>? external = null, QuotaProvider? grok = null,
-        QuotaProvider? ollama = null, QuotaProvider? vibe = null)
+        QuotaProvider? ollama = null, QuotaProvider? vibe = null, QuotaProvider? miniMax = null)
     {
         _claude = claude;
         if (external is not null) _external = external;
         if (grok is not null) _grok = grok;
         if (ollama is not null) _ollama = ollama;
         if (vibe is not null) _vibe = vibe;
+        if (miniMax is not null) _minimax = miniMax;
     }
 
     public IReadOnlyList<QuotaProvider> Snapshot() => Snapshot(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -310,7 +313,7 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
     internal IReadOnlyList<QuotaProvider> Snapshot(long now)
     {
         var external = _external;
-        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe" }
+        var core = new[] { "claude", "codex", "antigravity", "grok", "ollama", "vibe", "minimax" }
             .Select(id => id switch
             {
                 "codex" => CodexSnapshot(now, external.FirstOrDefault(p => p.Id == id)),
@@ -319,12 +322,14 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
                 // the same rule as Grok: a purchased-only reading (a balance, no limits) is a good reading
                 "ollama" => GrokSelect(_ollama, external.FirstOrDefault(p => p.Id == id), now),
                 "vibe" => GrokSelect(_vibe, external.FirstOrDefault(p => p.Id == id), now),
+                // the same rule as Grok: a reading with credits but no window is a good reading
+                "minimax" => GrokSelect(_minimax, external.FirstOrDefault(p => p.Id == id), now),
                 "antigravity" => AntigravitySelect(_antigravity, external.FirstOrDefault(p => p.Id == id), now),
                 _ => CodexBar.Select(null, external.FirstOrDefault(p => p.Id == id), now),
             })
             .OfType<QuotaProvider>();
         var extra = external
-            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe"))
+            .Where(p => p.Id is not ("claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "minimax"))
             .Select(p => CodexBar.Select(null, p, now))
             .OfType<QuotaProvider>();
         return core.Concat(_extraClaudeView).Concat(extra).Select(p => Rolled(p, now)).ToList();
@@ -573,6 +578,9 @@ public sealed partial class QuotaMonitor(ConfigStore config, ILogger<QuotaMonito
             try { await OllamaTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("ollama quota: {Msg}", ex.Message); }
+            try { await MiniMaxTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) { log.LogWarning("minimax quota: {Msg}", ex.Message); }
             try { await VibeTickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception ex) { log.LogWarning("vibe quota: {Msg}", ex.Message); }
