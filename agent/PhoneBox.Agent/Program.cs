@@ -475,6 +475,7 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     MqttConfig.Redact(settings);
     SlackConfig.Redact(settings); // the Slack token too: "tokenSet" instead
     OllamaConfig.Redact(settings); // and the Ollama API key: "apiKeySet" instead
+    FreeLlmApiConfig.Redact(settings);
     KlipperConfig.Redact(settings); // and each Klipper printer's API key: "apiKeySet" instead
     BambuConfig.Redact(settings); // and each Bambu printer's access code: "accessCodeSet" instead
     OctoPrintConfig.Redact(settings); // and each OctoPrint printer's API key: "apiKeySet" instead
@@ -509,6 +510,8 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
     // a typed site that cannot be used must not be dropped on save: report it while the user can still fix it
     if (WebsiteConfig.Invalid(proposed?.Websites) is { } siteError)
         return Results.BadRequest(new { error = siteError });
+    if (proposed?.FreeLlmApi?.BaseUrl is { } proxyUrl && !string.IsNullOrWhiteSpace(proxyUrl) && FreeLlmApiConfig.UsageEndpoint(proxyUrl) is null)
+        return Results.BadRequest(new { error = FreeLlmApiConfig.InvalidAddressMessage });
     if (ComputerTimeConfig.Invalid(proposed?.ComputerTime) is { } timeError)
         return Results.BadRequest(new { error = timeError });
     if (proposed?.Steam is { } steam)
@@ -620,6 +623,7 @@ app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor)
 {
     version = AppPaths.Version,
     os = AppPaths.Os,
+    phoneWebcam = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000),
     sensors = new { lhm = monitor.LhmStatus },
     configPath = cfg.Path,
     logPath = AppPaths.LogPath,

@@ -3,38 +3,15 @@
   'use strict';
 
   const LOCALE_DATA = window.PhoneBoxLocaleData || {};
-  const LANGUAGES = Object.freeze([
-    { code: 'en', name: 'English', nativeName: 'English', locale: 'en-GB' },
-    { code: 'tr', name: 'Turkish', nativeName: 'Türkçe', locale: 'tr-TR' },
-    { code: 'de', name: 'German', nativeName: 'Deutsch', locale: 'de-DE' },
-    { code: 'fr', name: 'French', nativeName: 'Français', locale: 'fr-FR' },
-    { code: 'es', name: 'Spanish', nativeName: 'Español', locale: 'es-ES' },
-    { code: 'it', name: 'Italian', nativeName: 'Italiano', locale: 'it-IT' },
-    { code: 'pt', name: 'Portuguese', nativeName: 'Português', locale: 'pt-PT' },
-    { code: 'pt-BR', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', locale: 'pt-BR' },
-    { code: 'ro', name: 'Romanian', nativeName: 'Română', locale: 'ro-RO' },
-    { code: 'nl', name: 'Dutch', nativeName: 'Nederlands', locale: 'nl-NL' },
-    { code: 'pl', name: 'Polish', nativeName: 'Polski', locale: 'pl-PL' },
-    { code: 'ru', name: 'Russian', nativeName: 'Русский', locale: 'ru-RU' },
-    { code: 'el', name: 'Greek', nativeName: 'Ελληνικά', locale: 'el-GR' },
-    { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', locale: 'vi-VN' },
-    { code: 'zh', name: 'Chinese', nativeName: '中文 (简体)', locale: 'zh-CN' },
-    { code: 'ja', name: 'Japanese', nativeName: '日本語', locale: 'ja-JP' },
-    { code: 'ko', name: 'Korean', nativeName: '한국어', locale: 'ko-KR' },
-    { code: 'id', name: 'Indonesian', nativeName: 'Bahasa Indonesia', locale: 'id-ID' },
-    { code: 'th', name: 'Thai', nativeName: 'ไทย', locale: 'th-TH' },
-    { code: 'uk', name: 'Ukrainian', nativeName: 'Українська', locale: 'uk-UA' },
-    { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', locale: 'hi-IN' },
-    { code: 'cs', name: 'Czech', nativeName: 'Čeština', locale: 'cs-CZ' },
-    { code: 'ar', name: 'Arabic', nativeName: 'العربية', locale: 'ar', dir: 'rtl' },
-    { code: 'zh-Hant', name: 'Traditional Chinese', nativeName: '中文（繁體）', locale: 'zh-TW' },
-  ]);
-
-  const BY_CODE = new Map(LANGUAGES.map((l) => [l.code, l]));
-  const BY_CODE_LOWER = new Map(LANGUAGES.map((l) => [l.code.toLowerCase(), l.code]));
+  const { LANGUAGES, create } = window.PhoneBoxI18nCore;
 
   const STRINGS = {
     en: {
+      's.phoneWebcam.title': 'Phone webcam',
+      's.phoneWebcam.requirements': 'Connect this Windows 11 PC and your Android 10 or newer phone to Wi-Fi. The phone needs Link to Windows 1.24022.0 or later.',
+      's.phoneWebcam.link': 'Open Mobile devices and allow this PC to access your mobile devices. Add your phone, then open Manage devices and enable Use as connected camera.',
+      's.phoneWebcam.select': 'Select your phone in Teams, Windows Camera, OBS Studio, or your browser\'s camera settings. Approve camera access on the phone when prompted.',
+      's.phoneWebcam.open': 'Open Mobile devices',
       's.phoneMic.title': 'Phone mic',
       's.phoneMic.enable': 'Use the phone\'s microphone as a computer microphone',
       's.phoneMic.hint': 'The phone\'s mic plays into a virtual cable such as VB-CABLE; apps pick the cable\'s other end (CABLE Output) as their microphone. Set up checks for the cable, downloads scrcpy-server 5.0.1 from GitHub if it is missing, and turns the mic on. The phone must be on USB. More options: Advanced › JSON (phoneMic).',
@@ -16919,6 +16896,37 @@
     STRINGS[lang] = Object.assign(STRINGS[lang] || {}, { 's.quotas.ollamaHint': hint, 's.quotas.ollamaKey': key, 's.quotas.ollamaRemoveKey': removeKey });
     CATALOG[lang] = { ...CATALOG[lang], Ollama: 'Ollama' };
   }
+  const freeLlmApiUsage = {
+    en: ['FreeLLMAPI server address', 'FreeLLMAPI unified proxy key', 'FreeLLMAPI is off by default. An AI quotas or CodexBar widget that shows FreeLLMAPI on an enabled page fetches monthly usage from this address. Use loopback HTTP or HTTPS and enter the unified proxy key again if you change servers.', 'Tokens', 'Requests', 'Resets'],
+    el: ['Διεύθυνση διακομιστή FreeLLMAPI', 'Ενιαίο κλειδί διακομιστή μεσολάβησης FreeLLMAPI', 'Το FreeLLMAPI είναι απενεργοποιημένο από προεπιλογή. Ένα widget Ορίων AI ή CodexBar που εμφανίζει το FreeLLMAPI σε ενεργή σελίδα ανακτά τη μηνιαία χρήση από αυτήν τη διεύθυνση. Χρησιμοποιήστε τοπική διεύθυνση HTTP ή HTTPS και εισαγάγετε ξανά το ενιαίο κλειδί αν αλλάξετε διακομιστή.', 'Token', 'Αιτήματα', 'Επαναφορά'],
+    vi: ['Địa chỉ máy chủ FreeLLMAPI', 'Khóa proxy hợp nhất của FreeLLMAPI', 'FreeLLMAPI tắt theo mặc định. Khi một trang đang bật có widget Hạn mức AI hoặc CodexBar hiển thị FreeLLMAPI, widget sẽ lấy mức sử dụng hằng tháng từ địa chỉ này. Dùng HTTP qua địa chỉ vòng lặp hoặc dùng HTTPS, và nhập lại khóa proxy hợp nhất nếu đổi máy chủ.', 'Token', 'Yêu cầu', 'Đặt lại'],
+    'pt-BR': ['Endereço do servidor FreeLLMAPI', 'Chave unificada do proxy FreeLLMAPI', 'O FreeLLMAPI vem desativado. Quando um widget de cotas de IA ou do CodexBar mostra o FreeLLMAPI em uma página ativa, ele consulta o uso mensal nesse endereço. Use HTTP em um endereço de loopback ou HTTPS e informe a chave unificada novamente se trocar de servidor.', 'Tokens', 'Solicitações', 'Renovação'],
+    "tr": ["FreeLLMAPI sunucu adresi","FreeLLMAPI birleşik proxy anahtarı","FreeLLMAPI varsayılan olarak kapalıdır. Etkin bir sayfada FreeLLMAPI gösteren AI kotaları veya CodexBar bileşeni bu adresten aylık kullanımı alır. Döngü adresinde HTTP veya HTTPS kullanın. Sunucuyu değiştirirseniz anahtarı yeniden girin.","Belirteçler","İstekler","Sıfırlanma"],
+    "de": ["FreeLLMAPI-Serveradresse","Einheitlicher FreeLLMAPI-Proxyschlüssel","FreeLLMAPI ist standardmäßig aus. Ein KI-Kontingente- oder CodexBar-Widget auf einer aktiven Seite ruft die monatliche Nutzung von dieser Adresse ab. Verwenden Sie HTTP über die Loopback-Adresse oder HTTPS. Geben Sie den Schlüssel erneut ein, wenn Sie den Server wechseln.","Token","Anfragen","Zurücksetzung"],
+    "fr": ["Adresse du serveur FreeLLMAPI","Clé unifiée du proxy FreeLLMAPI","FreeLLMAPI est désactivé par défaut. Un widget Quotas IA ou CodexBar affichant FreeLLMAPI sur une page active récupère l’utilisation mensuelle à cette adresse. Utilisez HTTP sur l’adresse de bouclage ou HTTPS. Saisissez de nouveau la clé si vous changez de serveur.","Jetons","Requêtes","Réinitialisation"],
+    "es": ["Dirección del servidor de FreeLLMAPI","Clave unificada del proxy de FreeLLMAPI","FreeLLMAPI está desactivado de forma predeterminada. Un widget de cuotas de IA o de CodexBar que muestre FreeLLMAPI en una página activa consulta el uso mensual en esta dirección. Usa HTTP en la dirección de bucle local o HTTPS. Vuelve a introducir la clave si cambias de servidor.","Tokens","Solicitudes","Restablecimiento"],
+    "it": ["Indirizzo del server FreeLLMAPI","Chiave unificata del proxy FreeLLMAPI","FreeLLMAPI è disattivato per impostazione predefinita. Un widget Quote IA o CodexBar che mostra FreeLLMAPI su una pagina attiva legge l’utilizzo mensile da questo indirizzo. Usa HTTP su un indirizzo di loopback o HTTPS. Inserisci di nuovo la chiave se cambi server.","Token","Richieste","Reimpostazione"],
+    "pt": ["Endereço do servidor FreeLLMAPI","Chave unificada do proxy FreeLLMAPI","O FreeLLMAPI está desativado por predefinição. Um widget de quotas de IA ou do CodexBar que mostre o FreeLLMAPI numa página ativa consulta a utilização mensal neste endereço. Use HTTP num endereço de loopback ou HTTPS. Volte a introduzir a chave se mudar de servidor.","Tokens","Pedidos","Renovação"],
+    "ro": ["Adresa serverului FreeLLMAPI","Cheia unificată a proxy-ului FreeLLMAPI","FreeLLMAPI este dezactivat implicit. Un widget de cote IA sau CodexBar care afișează FreeLLMAPI pe o pagină activă citește utilizarea lunară de la această adresă. Folosiți HTTP pe adresa de loopback sau HTTPS. Introduceți cheia din nou dacă schimbați serverul.","Tokenuri","Cereri","Resetare"],
+    "nl": ["FreeLLMAPI-serveradres","Gecombineerde FreeLLMAPI-proxysleutel","FreeLLMAPI staat standaard uit. Een AI-quota- of CodexBar-widget die FreeLLMAPI op een actieve pagina toont, haalt het maandelijkse gebruik op dit adres op. Gebruik HTTP via het loopbackadres of HTTPS. Voer de sleutel opnieuw in als je de server wijzigt.","Tokens","Aanvragen","Resetmoment"],
+    "pl": ["Adres serwera FreeLLMAPI","Ujednolicony klucz serwera proxy FreeLLMAPI","FreeLLMAPI jest domyślnie wyłączone. Widżet limitów AI lub CodexBar z włączonym FreeLLMAPI na aktywnej stronie pobiera miesięczne zużycie z tego adresu. Użyj HTTP przez adres pętli zwrotnej lub HTTPS. Po zmianie serwera wpisz klucz ponownie.","Tokeny","Żądania","Reset"],
+    "ru": ["Адрес сервера FreeLLMAPI","Единый ключ прокси FreeLLMAPI","FreeLLMAPI по умолчанию выключен. Виджет квот ИИ или CodexBar, показывающий FreeLLMAPI на активной странице, получает статистику за месяц по этому адресу. Используйте HTTP для адреса обратной петли или HTTPS. При смене сервера введите ключ заново.","Токены","Запросы","Сброс"],
+    "zh": ["FreeLLMAPI 服务器地址","FreeLLMAPI 统一代理密钥","FreeLLMAPI 默认关闭。启用的页面上显示 FreeLLMAPI 的 AI 配额或 CodexBar 小组件会从此地址读取每月用量。请使用回环地址的 HTTP 或使用 HTTPS。更换服务器后需重新输入密钥。","令牌","请求","重置时间"],
+    "ja": ["FreeLLMAPI サーバーのアドレス","FreeLLMAPI 統合プロキシキー","FreeLLMAPI は初期状態では無効です。有効なページで FreeLLMAPI を表示する AI 使用量または CodexBar ウィジェットは、このアドレスから月間使用量を取得します。ループバックアドレスでは HTTP を使用でき、そのほかは HTTPS を使用します。サーバーを変更したらキーを再入力してください。","トークン","リクエスト","リセット日時"],
+    "ko": ["FreeLLMAPI 서버 주소","FreeLLMAPI 통합 프록시 키","FreeLLMAPI는 기본적으로 꺼져 있습니다. 활성 페이지에서 FreeLLMAPI를 표시하는 AI 할당량 또는 CodexBar 위젯이 이 주소에서 월간 사용량을 읽습니다. 루프백 주소에는 HTTP를, 그 외에는 HTTPS를 사용하세요. 서버를 변경하면 키를 다시 입력하세요.","토큰","요청","초기화 시간"],
+    "id": ["Alamat server FreeLLMAPI","Kunci proksi terpadu FreeLLMAPI","FreeLLMAPI dinonaktifkan secara bawaan. Widget Kuota AI atau CodexBar yang menampilkan FreeLLMAPI di halaman aktif membaca penggunaan bulanan dari alamat ini. Gunakan HTTP melalui alamat loopback atau HTTPS. Masukkan ulang kunci jika mengganti server.","Token","Permintaan","Atur ulang"],
+    "th": ["ที่อยู่เซิร์ฟเวอร์ FreeLLMAPI","คีย์พร็อกซีรวมของ FreeLLMAPI","FreeLLMAPI ปิดอยู่ตามค่าเริ่มต้น วิดเจ็ตโควตา AI หรือ CodexBar ที่แสดง FreeLLMAPI บนหน้าที่เปิดใช้งานจะอ่านการใช้งานรายเดือนจากที่อยู่นี้ ใช้ HTTP กับที่อยู่ลูปแบ็ก หรือใช้ HTTPS และกรอกคีย์อีกครั้งเมื่อเปลี่ยนเซิร์ฟเวอร์","โทเค็น","คำขอ","เวลารีเซ็ต"],
+    "uk": ["Адреса сервера FreeLLMAPI","Єдиний ключ проксі FreeLLMAPI","FreeLLMAPI вимкнено за замовчуванням. Віджет квот ШІ або CodexBar, що показує FreeLLMAPI на активній сторінці, зчитує місячне використання за цією адресою. Використовуйте HTTP для адреси зворотної петлі або HTTPS. Після зміни сервера введіть ключ знову.","Токени","Запити","Скидання"],
+    "hi": ["FreeLLMAPI सर्वर का पता","FreeLLMAPI की एकीकृत प्रॉक्सी कुंजी","FreeLLMAPI डिफ़ॉल्ट रूप से बंद रहता है। किसी सक्रिय पेज पर FreeLLMAPI दिखाने वाला AI कोटा या CodexBar विजेट इस पते से मासिक इस्तेमाल की जानकारी लेता है। लूपबैक पते के लिए HTTP या फिर HTTPS का उपयोग करें। सर्वर बदलने पर कुंजी फिर से डालें।","टोकन","अनुरोध","रीसेट का समय"],
+    "cs": ["Adresa serveru FreeLLMAPI","Jednotný klíč proxy FreeLLMAPI","FreeLLMAPI je ve výchozím nastavení vypnuté. Widget kvót AI nebo CodexBar, který zobrazuje FreeLLMAPI na aktivní stránce, načítá měsíční využití z této adresy. Použijte HTTP na adrese zpětné smyčky nebo HTTPS. Při změně serveru zadejte klíč znovu.","Tokeny","Požadavky","Obnovení"],
+    "ar": ["عنوان خادم FreeLLMAPI","مفتاح الوكيل الموحّد لخدمة FreeLLMAPI","خدمة FreeLLMAPI متوقّفة افتراضيًا. تقرأ أداة حصص الذكاء الاصطناعي أو CodexBar التي تعرض FreeLLMAPI في صفحة مفعّلة الاستخدام الشهري من هذا العنوان. استخدم HTTP لعنوان الاسترجاع المحلي أو HTTPS. أعد إدخال المفتاح إذا غيّرت الخادم.","الرموز","الطلبات","إعادة الضبط"],
+    "zh-Hant": ["FreeLLMAPI 伺服器位址","FreeLLMAPI 統一代理金鑰","FreeLLMAPI 預設關閉。已啟用的頁面中，顯示 FreeLLMAPI 的 AI 額度或 CodexBar 小工具會從此位址讀取每月用量。迴送位址可使用 HTTP，其餘請使用 HTTPS。變更伺服器後請重新輸入金鑰。","權杖","請求","重設時間"],
+  };
+  for (const { code } of LANGUAGES) CATALOG[code] = { ...CATALOG[code], FreeLLMAPI: 'FreeLLMAPI' };
+  for (const [lang, [url, key, hint, tokens, requests, resets]] of Object.entries(freeLlmApiUsage)) {
+    Object.assign(STRINGS[lang], { 's.quotas.freeLlmApiUrl': url, 's.quotas.freeLlmApiKey': key, 's.quotas.freeLlmApiHint': hint });
+    PANEL[lang] = { ...PANEL[lang], Tokens: tokens, Requests: requests, Resets: resets };
+  }
   // The quota card's labels for Ollama's limits: a legacy plan's Session, and a current plan's Monthly credits
   // (Monthly is the label Grok's monthly credit window uses too), and a current plan's subtitle, the dollars left.
   const quotaLabels = {
@@ -16968,151 +16976,5 @@
 
   delete window.PhoneBoxLocaleData;
 
-  let pref = 'auto';
-  let active = 'en';
-
-  try {
-    const saved = localStorage.getItem('pb-lang');
-    if (saved) pref = saved;
-  } catch (_) {}
-
-  function resolveLang(p) {
-    const explicit = typeof p === 'string' && BY_CODE_LOWER.get(p.toLowerCase());
-    if (explicit) return explicit;
-    const navs = Array.isArray(navigator.languages) && navigator.languages.length
-      ? navigator.languages
-      : [navigator.language || 'en'];
-    // The APK can have its own system language on Android 13+, independent of WebView's defaults.
-    const native = Array.isArray(window.__phoneboxLanguages) ? window.__phoneboxLanguages : [];
-    for (const raw of [...native, ...navs]) {
-      if (!raw) continue;
-      const lower = String(raw).toLowerCase().replace(/_/g, '-');
-      // Check the full tag first: a hyphenated code like pt-BR has its own entry distinct from the
-      // base-stripped pt (Portugal), so stripping to the base first would always match the wrong one.
-      const exact = BY_CODE_LOWER.get(lower);
-      if (exact) return exact;
-      if (/^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(lower)) return 'zh-Hant';
-      const base = lower.split('-')[0];
-      if (base === 'in') return 'id'; // Android's legacy Indonesian language code
-      const match = BY_CODE_LOWER.get(base);
-      if (match) return match;
-    }
-    return 'en';
-  }
-
-  function applyLanguageAttributes() {
-    if (typeof document === 'undefined') return;
-    document.documentElement.lang = active === 'zh' ? 'zh-Hans' : active;
-    document.documentElement.dir = BY_CODE.get(active).dir || 'ltr';
-  }
-
-  function setLang(nextPref) {
-    pref = (typeof nextPref === 'string' && BY_CODE_LOWER.get(nextPref.toLowerCase())) || 'auto';
-    const prev = active;
-    active = resolveLang(pref);
-    try { localStorage.setItem('pb-lang', pref); } catch (_) {}
-    applyLanguageAttributes();
-    return active !== prev;
-  }
-
-  function getLang() { return active; }
-  function getPref() { return pref; }
-  function getLocale() { return BY_CODE.get(active).locale; }
-
-  function t(key, vars) {
-    const dict = STRINGS[active] || STRINGS.en;
-    let s = dict[key];
-    if (s === undefined) s = STRINGS.en[key];
-    if (s === undefined) return key;
-    if (vars) {
-      for (const [k, v] of Object.entries(vars)) {
-        const text = v == null ? '' : String(v);
-        s = s.split(`{${k}}`).join(text && BY_CODE.get(active).dir === 'rtl' ? '\u2068' + text + '\u2069' : text);
-      }
-    }
-    return s;
-  }
-
-  /** Translate a catalog string (a widget or template name, description, option label or choice) by its
-   *  English text. The catalog itself has no keys; anything missing stays English. */
-  function tc(text) {
-    if (!text) return text;
-    const dict = CATALOG[active];
-    // own entries only: text such as "constructor" must not pick up Object's inherited members
-    if (!dict || !Object.prototype.hasOwnProperty.call(dict, text)) return text;
-    return dict[text];
-  }
-
-  /** Translate a panel literal by its English text (see PANEL); anything missing stays English. */
-  function tp(text) {
-    if (!text) return text;
-    const dict = PANEL[active];
-    // own entries only: text such as "constructor" must not pick up Object's inherited members
-    if (!dict || !Object.prototype.hasOwnProperty.call(dict, text)) return text;
-    return dict[text];
-  }
-
-  function applyDom(root = document) {
-    if (!root) return;
-    for (const el of root.querySelectorAll('[data-i18n]')) {
-      el.textContent = t(el.dataset.i18n);
-    }
-    // A paragraph that carries inline <b>, <i>, <code> or a <span id> cannot use data-i18n: textContent would drop the
-    // markup. Those elements are marked data-i18n-html and their translation is the original markup (with the English
-    // replaced), so the installed copy is written as HTML. The source is a static file in this bundle, not input.
-    for (const el of root.querySelectorAll('[data-i18n-html]')) {
-      const html = t(el.dataset.i18nHtml);
-      if (html !== el.dataset.i18nHtml) el.innerHTML = html;
-    }
-    for (const el of root.querySelectorAll('[data-i18n-placeholder]')) {
-      el.placeholder = t(el.dataset.i18nPlaceholder);
-    }
-    for (const el of root.querySelectorAll('[data-i18n-title]')) {
-      el.title = t(el.dataset.i18nTitle);
-    }
-    for (const el of root.querySelectorAll('[data-i18n-aria]')) {
-      el.setAttribute('aria-label', t(el.dataset.i18nAria));
-    }
-  }
-
-  function populateSelect(sel, includeAuto = true) {
-    if (!sel) return;
-    const prev = sel.value;
-    sel.replaceChildren();
-    if (includeAuto) {
-      const opt = document.createElement('option');
-      opt.value = 'auto';
-      opt.textContent = t('lang.auto');
-      sel.appendChild(opt);
-    }
-    for (const lang of LANGUAGES) {
-      const opt = document.createElement('option');
-      opt.value = lang.code;
-      opt.textContent = lang.nativeName;
-      opt.lang = lang.code === 'zh' ? 'zh-Hans' : lang.code;
-      opt.dir = lang.dir || 'ltr';
-      sel.appendChild(opt);
-    }
-    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
-  }
-
-  active = resolveLang(pref);
-  applyLanguageAttributes();
-
-  window.PhoneBoxI18n = Object.freeze({
-    LANGUAGES,
-    STRINGS,
-    CATALOG,
-    PANEL,
-    resolveLang,
-    setLang,
-    getLang,
-    getPref,
-    getLocale,
-    t,
-    tc,
-    tp,
-    applyDom,
-    populateSelect,
-  });
+  window.PhoneBoxI18n = create({ STRINGS, CATALOG, PANEL });
 })();
